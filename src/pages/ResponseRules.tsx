@@ -67,8 +67,57 @@ const ResponseRules = () => {
       if (rulesRes.error) throw rulesRes.error;
       if (blockedRes.error) throw blockedRes.error;
 
-      setRules((rulesRes.data as ResponseRule[]) || []);
-      setBlockedIPs(blockedRes.data || []);
+      let currentRules = (rulesRes.data as ResponseRule[]) || [];
+      let currentBlocked = blockedRes.data || [];
+
+      // Fetch Hive Logic for Automated Blocking
+      try {
+        const hiveRes = await fetch('/hive_results.json');
+        if (hiveRes.ok) {
+          const hiveJson = await hiveRes.json();
+          const riskScores = hiveJson.risk_scores || [];
+
+          // Auto-Block Logic: Risk Score > 50
+          const automatedBlocks: BlockedIP[] = riskScores
+            .filter((item: any) => item.value > 50)
+            .map((item: any, index: number) => ({
+              id: `auto-${index}`,
+              ip_address: item.key,
+              reason: `Automated Defense: High Risk Score (${item.value})`,
+              blocked_at: new Date().toISOString(),
+              expires_at: null,
+              is_permanent: true
+            }));
+
+          // Merge unique IPs (prefer DB, then Hive)
+          const dbIPs = new Set(currentBlocked.map(b => b.ip_address));
+          automatedBlocks.forEach(ab => {
+            if (!dbIPs.has(ab.ip_address)) {
+              currentBlocked.push(ab);
+            }
+          });
+
+          // Add Default Rule if empty
+          if (currentRules.length === 0) {
+            currentRules.push({
+              id: 'default-auto',
+              name: 'Block High Risk IPs',
+              description: 'Automatically block IPs with Threat Score > 50 (Hadoop Analysis)',
+              trigger_type: 'risk_score',
+              trigger_value: '50',
+              action_type: 'block_ip',
+              action_config: null,
+              is_active: true,
+              created_at: new Date().toISOString()
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch hive automated rules", e);
+      }
+
+      setRules(currentRules);
+      setBlockedIPs(currentBlocked);
     } catch (error) {
       console.error("Failed to fetch data:", error);
       toast.error("Failed to load response rules");

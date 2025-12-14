@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, Globe, Activity, Shield, Clock, FileDown, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { AttackDistributionChart } from "@/components/analytics/AttackDistributionChart";
-import { HadoopCommands } from "@/components/dashboard/HadoopCommands";
+
 import {
   AreaChart,
   Area,
@@ -71,95 +71,63 @@ const Analytics = () => {
   const fetchAnalytics = async () => {
     setLoading(true);
     try {
-      // Fetch simulated Hadoop analysis results from public folder
-      let hadoopStats = { bruteForce: 0, portScan: 0, topAttacker: "" };
+      // 1. Fetch Hive Analysis Results
+      let hiveData = { country_stats: [], time_stats: [], ua_stats: [], risk_scores: [] };
       try {
-        const response = await fetch('/analysis_results.json');
+        const response = await fetch('/hive_results.json');
         if (response.ok) {
-          const json = await response.json();
-          const bruteForceCount = json.brute_force_ips?.reduce((acc: number, item: any) => acc + item.failed_attempts, 0) || 0;
-          const portScanCount = json.port_scan_ips?.reduce((acc: number, item: any) => acc + item.scan_attempts, 0) || 0;
-
-          // Find top attacker
-          let maxThreats = 0;
-          let topIp = "";
-          [...(json.brute_force_ips || []), ...(json.port_scan_ips || [])].forEach((item: any) => {
-            const count = item.failed_attempts || item.scan_attempts;
-            if (count > maxThreats) {
-              maxThreats = count;
-              topIp = item.ip;
-            }
-          });
-
-          hadoopStats = { bruteForce: bruteForceCount, portScan: portScanCount, topAttacker: topIp };
+          hiveData = await response.json();
+        } else {
+          console.error("Failed to load hive_results.json");
         }
       } catch (err) {
-        console.log("No simulated Hadoop data found");
+        console.error("Error fetching hive results:", err);
       }
 
+      // 2. Map Hive Data to Component State
+
+      // Geo Data
+      const newGeoData = hiveData.country_stats.map((item: any) => ({
+        country: item.key,
+        country_code: item.key.substring(0, 2).toUpperCase(), // Pseudo code
+        count: item.value
+      })).slice(0, 10);
+      setGeoData(newGeoData);
+
+      // Hourly Data
+      const newHourlyData = hiveData.time_stats.map((item: any) => ({
+        hour: `${item.key}:00`,
+        count: item.value
+      })).sort((a: any, b: any) => parseInt(a.hour) - parseInt(b.hour));
+      setHourlyData(newHourlyData);
+
+      // Attack Patterns (User Agents)
+      const uaPatterns = hiveData.ua_stats.map((item: any) => ({
+        threat_type: item.key.length > 30 ? item.key.substring(0, 27) + "..." : item.key,
+        count: item.value,
+        percentage: 0 // Calculated below
+      }));
+
+      // 3. Fetch Historical Trend from Supabase (keep existing logic)
       const daysMap: Record<string, number> = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 };
       const days = daysMap[timeRange] || 7;
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days);
 
+      let totalThreats = 0;
+      let trendData: ThreatTrend[] = [];
+
+      // Combine with Supabase data if available, or just use Hive data
       const { data: threats, error } = await supabase
         .from("threat_logs")
         .select("*")
         .gte("timestamp", startDate.toISOString())
         .order("timestamp", { ascending: true });
 
-      if (error) throw error;
-
-      // ... existing processing ...
-      // Merge simulated data if DB is empty or for demo
-      const totalFromDB = threats?.length || 0;
-      const totalCombined = totalFromDB + hadoopStats.bruteForce + hadoopStats.portScan;
-
-      const simulatedPattern = [];
-      if (hadoopStats.bruteForce > 0) simulatedPattern.push({ threat_type: "Brute Force (Hadoop)", count: hadoopStats.bruteForce, percentage: 0 });
-      if (hadoopStats.portScan > 0) simulatedPattern.push({ threat_type: "Port Scan (Hadoop)", count: hadoopStats.portScan, percentage: 0 });
-
-      // Recalculate percentages
-      const allPatterns = [...simulatedPattern]; // Start with simulated
-
-      // Process DB patterns
-      const patternMap = new Map<string, number>();
-      threats?.forEach((threat) => {
-        patternMap.set(threat.threat_type, (patternMap.get(threat.threat_type) || 0) + 1);
-      });
-
-      Array.from(patternMap.entries()).forEach(([k, v]) => {
-        allPatterns.push({ threat_type: k, count: v, percentage: 0 });
-      });
-
-      const finalPatterns = allPatterns.map(p => ({
-        ...p,
-        percentage: Math.round((p.count / (totalCombined || 1)) * 100)
-      })).sort((a, b) => b.count - a.count);
-
-      setPatterns(finalPatterns);
-
-      setStats({
-        totalThreats: totalCombined,
-        avgDaily: Math.round(totalCombined / days * 10) / 10,
-        trend: 100, // Dummy trend for demo
-        topThreat: hadoopStats.topAttacker || (finalPatterns[0]?.threat_type || "N/A"),
-      });
-
-      // Simple mock trend for today if only hadoop data
-      if (totalFromDB === 0 && totalCombined > 0) {
-        setTrends([{
-          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-          count: totalCombined,
-          critical: hadoopStats.bruteForce,
-          high: hadoopStats.portScan,
-          medium: 0,
-          low: 0
-        }]);
-      } else {
-        // Existing trend logic ... 
+      if (!error && threats) {
+        // Process trends from DB
         const trendMap = new Map<string, ThreatTrend>();
-        threats?.forEach((threat) => {
+        threats.forEach((threat) => {
           const date = new Date(threat.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" });
           const existing = trendMap.get(date) || { date, count: 0, critical: 0, high: 0, medium: 0, low: 0 };
           existing.count++;
@@ -169,10 +137,44 @@ const Analytics = () => {
           else existing.low++;
           trendMap.set(date, existing);
         });
-        setTrends(Array.from(trendMap.values()));
+        trendData = Array.from(trendMap.values());
+        totalThreats = threats.length;
       }
 
-      // Geo data and hourly data kept as is from DB (or empty) for now to save complexity
+      // If DB is empty, mock trend based on total hive stats
+      const totalHiveCount = hiveData.time_stats.reduce((acc: number, cur: any) => acc + cur.value, 0);
+
+      if (totalThreats === 0 && totalHiveCount > 0) {
+        totalThreats = totalHiveCount;
+        trendData = [{
+          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+          count: totalHiveCount,
+          critical: Math.floor(totalHiveCount * 0.2), // Mock breakdown
+          high: Math.floor(totalHiveCount * 0.3),
+          medium: Math.floor(totalHiveCount * 0.3),
+          low: Math.floor(totalHiveCount * 0.2)
+        }];
+      }
+
+      setTrends(trendData);
+
+      // Finalize Patterns (Mix of DB types and Hive UAs)
+      const combinedPatterns = [...uaPatterns];
+      const totalCount = combinedPatterns.reduce((acc, p) => acc + p.count, 0) || 1;
+      const finalPatterns = combinedPatterns.map(p => ({
+        ...p,
+        percentage: Math.round((p.count / totalCount) * 100)
+      })).sort((a, b) => b.count - a.count).slice(0, 5);
+
+      setPatterns(finalPatterns);
+
+      // Stats Summary
+      setStats({
+        totalThreats: totalThreats,
+        avgDaily: Math.round(totalThreats / days * 10) / 10,
+        trend: 100, // Dummy
+        topThreat: finalPatterns[0]?.threat_type || "N/A",
+      });
 
     } catch (error) {
       console.error("Failed to fetch analytics:", error);
@@ -371,9 +373,6 @@ const Analytics = () => {
           {/* Attack Patterns */}
           <div className="h-full space-y-6">
             <AttackDistributionChart data={patterns} />
-            <div className="h-[250px]">
-              <HadoopCommands />
-            </div>
           </div>
 
           {/* Geographic Distribution */}

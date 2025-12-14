@@ -1,5 +1,5 @@
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Header } from "@/components/dashboard/Header";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
@@ -74,6 +74,51 @@ const Network = () => {
     const [links, setLinks] = useState<Link[]>(initialLinks);
     const [draggingId, setDraggingId] = useState<string | null>(null);
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+
+    // Fetch Real Hive Data
+    useEffect(() => {
+        const fetchHiveData = async () => {
+            try {
+                const response = await fetch('/hive_results.json');
+                if (!response.ok) return;
+                const json = await response.json();
+
+                // Top 5 Attacking Countries
+                const topCountries = json.country_stats?.slice(0, 5) || [];
+
+                if (topCountries.length > 0) {
+                    const newNodes = [...initialNodes.filter(n => n.type !== 'external')]; // Keep infra
+                    const newLinks = [...initialLinks.filter(l => !l.source.startsWith('ext-'))]; // Keep internal links
+
+                    topCountries.forEach((c: any, index: number) => {
+                        const id = `attacker-${index}`;
+                        newNodes.push({
+                            id: id,
+                            type: 'external',
+                            label: `${c.key} (${c.value})`,
+                            x: 100 + (index * 150), // Spread them out top
+                            y: 50, // Top of screen
+                            status: 'compromised'
+                        });
+
+                        newLinks.push({
+                            source: id,
+                            target: 'fw-1', // Link to Firewall
+                            activity: 'high'
+                        });
+                    });
+
+                    setNodes(newNodes);
+                    setLinks(newLinks);
+                    toast.success("Loaded live threat topology");
+                }
+            } catch (e) {
+                console.error("Failed to load hive topology", e);
+            }
+        };
+
+        fetchHiveData();
+    }, []);
 
     const handleSignOut = async () => {
         const { error } = await signOut();

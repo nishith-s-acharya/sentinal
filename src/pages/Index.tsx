@@ -5,7 +5,7 @@ import { ThreatChart } from "@/components/dashboard/ThreatChart";
 import { ThreatLogViewer } from "@/components/dashboard/ThreatLog";
 import { GeoAttackMap } from "@/components/dashboard/GeoAttackMap";
 import { AttackTypeChart } from "@/components/dashboard/AttackTypeChart";
-import { SecuritySummaryWidget } from "@/components/dashboard/SecuritySummaryWidget";
+import { FrequencyChart } from "@/components/dashboard/FrequencyChart";
 import { AIAssistant } from "@/components/dashboard/AIAssistant";
 import { useThreatLogs } from "@/hooks/useThreatLogs";
 import { useAuth } from "@/hooks/useAuth";
@@ -141,7 +141,7 @@ const Index = () => {
             />
           </div>
           <GeoAttackMap />
-          <SecuritySummaryWidget />
+          <FrequencyChart />
         </section>
 
         {/* Footer */}

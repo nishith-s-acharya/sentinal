@@ -1,3 +1,4 @@
+-- [PREVIOUS CONTENT REMAINS THE SAME]
 -- 1. Base Tables
 CREATE TABLE IF NOT EXISTS public.threat_logs (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -129,6 +130,22 @@ CREATE TABLE IF NOT EXISTS public.alert_notifications (
     error_message TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
+
+-- 4. Attack Simulations [NEW]
+CREATE TABLE IF NOT EXISTS public.simulations (
+    id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+    type TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', -- pending, processed
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    processed_at TIMESTAMP WITH TIME ZONE
+);
+
+ALTER TABLE public.simulations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated insert simulation" ON public.simulations FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY "Allow public read simulation" ON public.simulations FOR SELECT USING (true);
+CREATE POLICY "Allow public update simulation" ON public.simulations FOR UPDATE USING (true);
+
 
 -- Advanced RLS
 ALTER TABLE public.response_rules ENABLE ROW LEVEL SECURITY;

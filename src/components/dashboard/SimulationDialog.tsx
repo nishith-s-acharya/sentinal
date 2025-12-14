@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/select";
 import { useState } from "react";
 import { Zap, Activity } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface SimulationDialogProps {
     open: boolean;
@@ -36,9 +38,39 @@ export function SimulationDialog({
     const [count, setCount] = useState([5]);
     const [type, setType] = useState("all");
 
-    const handleSimulate = () => {
-        onSimulate({ count: count[0], type });
-        onOpenChange(false);
+    const handleSimulate = async () => {
+        try {
+            // Write intention to Database (Piggybacking on threat_logs table since user cannot create new tables)
+            const config = {
+                type: type === "all" ? "random" : type,
+                count: count[0]
+            };
+
+            const { error } = await supabase
+                .from('threat_logs')
+                .insert([{
+                    threat_type: 'SIMULATION_REQUEST',
+                    source_ip: '0.0.0.0', // Dummy IP
+                    severity: 'low',
+                    description: JSON.stringify(config),
+                    status: 'active'
+                } as any]); // Cast to any to bypass strict type checking for now since we are abusing the table
+
+            if (error) {
+                console.error("Sim error", error);
+                toast.error("Failed to queue simulation");
+                return;
+            }
+
+            toast.success("Attack Simulation Queued!", {
+                description: "Run 'npm run hadoop' in your terminal to execute this scenario."
+            });
+
+            onSimulate({ count: count[0], type }); // Update local state if needed
+            onOpenChange(false);
+        } catch (e) {
+            toast.error("Network error queuing simulation");
+        }
     };
 
     return (

@@ -9,11 +9,12 @@ CREATE EXTERNAL TABLE IF NOT EXISTS threat_logs (
   protocol STRING,
   status INT,
   size INT,
-  message STRING
+  referrer STRING,
+  user_agent STRING
 )
 ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.RegexSerDe'
 WITH SERDEPROPERTIES (
-  "input.regex" = "^(\\S+) \\S+ \\S+ \\[([\\w:/]+\\s[+\\-]\\d{4})\\] \"(\\S+)\\s?(\\S+)?\\s?(\\S+)?\" (\\d{3}) (\\S+) \"(.*)\"$"
+  "input.regex" = "^(\\S+) \\S+ \\S+ \\[(.*?)\\] \"(\\S+) (\\S+) (\\S+)\" (\\d+) (\\S+) \"([^\"]*)\" \"([^\"]*)\"$"
 )
 STORED AS TEXTFILE
-LOCATION '/Users/nishiths/Developer/threddy_hadoop/hdfs_data/logs';
+LOCATION '/Users/nishiths/Developer/BDA/hdfs_data/logs';

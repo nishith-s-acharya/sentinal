@@ -1,0 +1,166 @@
+{
+  "country_stats": [
+    {
+      "key": "Unknown",
+      "value": 171
+    },
+    {
+      "key": "Russia",
+      "value": 49
+    },
+    {
+      "key": "USA",
+      "value": 49
+    },
+    {
+      "key": "China",
+      "value": 34
+    },
+    {
+      "key": "UK",
+      "value": 23
+    },
+    {
+      "key": "Internal Network",
+      "value": 22
+    },
+    {
+      "key": "Japan",
+      "value": 21
+    },
+    {
+      "key": "South Africa",
+      "value": 20
+    },
+    {
+      "key": "South Korea",
+      "value": 16
+    },
+    {
+      "key": "Germany",
+      "value": 16
+    }
+  ],
+  "time_stats": [
+    {
+      "key": "20",
+      "value": 500
+    }
+  ],
+  "ua_stats": [
+    {
+      "key": "Hydra/9.1",
+      "value": 494
+    },
+    {
+      "key": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "value": 464
+    },
+    {
+      "key": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+      "value": 590
+    },
+    {
+      "key": "Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)",
+      "value": 632
+    },
+    {
+      "key": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
+      "value": 510
+    },
+    {
+      "key": "Nikto/2.1.6",
+      "value": 536
+    },
+    {
+      "key": "Nmap Scripting Engine",
+      "value": 771
+    },
+    {
+      "key": "sqlmap/1.6.10#stable",
+      "value": 529
+    }
+  ],
+  "risk_scores": [
+    {
+      "key": "10.183.92.151",
+      "value": 20
+    },
+    {
+      "key": "10.180.33.193",
+      "value": 20
+    },
+    {
+      "key": "10.174.241.79",
+      "value": 20
+    },
+    {
+      "key": "10.172.253.149",
+      "value": 20
+    },
+    {
+      "key": "10.164.222.226",
+      "value": 20
+    },
+    {
+      "key": "10.159.177.104",
+      "value": 20
+    },
+    {
+      "key": "10.157.170.3",
+      "value": 20
+    },
+    {
+      "key": "10.152.3.224",
+      "value": 20
+    },
+    {
+      "key": "10.150.219.88",
+      "value": 20
+    },
+    {
+      "key": "10.149.95.130",
+      "value": 20
+    },
+    {
+      "key": "10.144.74.161",
+      "value": 20
+    },
+    {
+      "key": "10.132.23.240",
+      "value": 20
+    },
+    {
+      "key": "99.88.5.193",
+      "value": 20
+    },
+    {
+      "key": "10.124.83.149",
+      "value": 20
+    },
+    {
+      "key": "10.118.43.111",
+      "value": 20
+    },
+    {
+      "key": "10.109.73.149",
+      "value": 20
+    },
+    {
+      "key": "10.108.43.111",
+      "value": 20
+    },
+    {
+      "key": "10.106.130.30",
+      "value": 20
+    },
+    {
+      "key": "99.83.16.24",
+      "value": 20
+    },
+    {
+      "key": "10.1.43.147",
+      "value": 20
+    }
+  ]
+}

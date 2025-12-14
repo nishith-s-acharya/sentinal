@@ -15,177 +15,114 @@ interface ClusterNode {
   storage: number;
 }
 
-const mockNodes: ClusterNode[] = [
-  { id: "1", name: "NameNode-01", type: "namenode", status: "online", cpu: 42, memory: 68, storage: 45 },
-  { id: "2", name: "DataNode-01", type: "datanode", status: "online", cpu: 78, memory: 82, storage: 67 },
-  { id: "3", name: "DataNode-02", type: "datanode", status: "online", cpu: 65, memory: 71, storage: 58 },
-  { id: "4", name: "DataNode-03", type: "datanode", status: "warning", cpu: 91, memory: 88, storage: 82 },
-  { id: "5", name: "ResourceMgr", type: "resourcemanager", status: "online", cpu: 34, memory: 45, storage: 23 },
-];
-
-export function ClusterStatus() {
+const ClusterStatus = () => {
   const [open, setOpen] = useState(false);
-  const [nodes, setNodes] = useState<ClusterNode[]>(mockNodes);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const [status, setStatus] = useState<"online" | "offline" | "checking">("checking");
+  const [lastChecked, setLastChecked] = useState<Date>(new Date());
+  const [details, setDetails] = useState<any>(null);
 
-  const onlineCount = nodes.filter(n => n.status === "online").length;
-  const warningCount = nodes.filter(n => n.status === "warning").length;
-  const offlineCount = nodes.filter(n => n.status === "offline").length;
-
-  const overallStatus = offlineCount > 0 ? "degraded" : warningCount > 0 ? "warning" : "online";
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    // Simulate refresh
-    setTimeout(() => {
-      setNodes(prev => prev.map(node => ({
-        ...node,
-        cpu: Math.min(100, Math.max(10, node.cpu + Math.floor(Math.random() * 20) - 10)),
-        memory: Math.min(100, Math.max(10, node.memory + Math.floor(Math.random() * 10) - 5)),
-      })));
-      setLastRefresh(new Date());
-      setRefreshing(false);
-    }, 1000);
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "online": return "bg-success";
-      case "warning": return "bg-warning";
-      case "offline": return "bg-destructive";
-      default: return "bg-muted";
+  const checkStatus = async () => {
+    setStatus("checking");
+    try {
+      const response = await fetch('/hive_results.json');
+      if (response.ok) {
+        const data = await response.json();
+        setStatus("online");
+        setDetails({
+          nodes: "1 (Single Node)",
+          job_type: "Hadoop Streaming + Hive",
+          records: data.country_stats?.length + data.time_stats?.length || "Unknown"
+        });
+      } else {
+        setStatus("offline");
+      }
+    } catch (e) {
+      setStatus("offline");
     }
+    setLastChecked(new Date());
   };
 
-  const getNodeIcon = (type: string) => {
-    switch (type) {
-      case "namenode": return Server;
-      case "datanode": return HardDrive;
-      case "resourcemanager": return Cpu;
-      default: return Database;
+  useEffect(() => {
+    checkStatus();
+  }, []);
+
+  const getStatusColor = (s: string) => {
+    switch (s) {
+      case "online": return "bg-success";
+      case "offline": return "bg-destructive";
+      default: return "bg-warning";
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Badge 
-          variant="info" 
-          className="hidden lg:flex items-center gap-1 font-mono cursor-pointer hover:bg-primary/20 transition-colors"
+        <Badge
+          variant="outline"
+          className="hidden lg:flex items-center gap-2 font-mono cursor-pointer hover:bg-muted/50 transition-colors border-border"
         >
-          <Activity className={cn("h-3 w-3", overallStatus === "online" && "text-success")} />
-          HADOOP CLUSTER: {overallStatus.toUpperCase()}
+          <Activity className={cn("h-3 w-3", status === "online" && "text-success")} />
+          PIPELINE: {status.toUpperCase()}
           <span className={cn(
             "h-2 w-2 rounded-full animate-pulse",
-            getStatusColor(overallStatus)
+            getStatusColor(status)
           )} />
         </Badge>
       </DialogTrigger>
-      <DialogContent className="bg-card border-border max-w-2xl">
+      <DialogContent className="bg-card border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between font-mono text-primary">
             <span className="flex items-center gap-2">
               <Database className="h-5 w-5" />
-              Hadoop Cluster Status
+              Data Pipeline Status
             </span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleRefresh}
-              disabled={refreshing}
+              onClick={checkStatus}
               className="font-mono text-xs gap-2"
             >
-              <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
-              Refresh
+              <RefreshCw className={cn("h-4 w-4", status === "checking" && "animate-spin")} />
+              Check
             </Button>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 mt-4">
-          {/* Summary */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-success">{onlineCount}</div>
-              <div className="text-xs text-muted-foreground font-mono">Online</div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className={cn(
+              "border rounded-lg p-4 text-center",
+              status === "online" ? "bg-success/10 border-success/30" : "bg-destructive/10 border-destructive/30"
+            )}>
+              <div className={cn(
+                "text-2xl font-bold uppercase",
+                status === "online" ? "text-success" : "text-destructive"
+              )}>
+                {status}
+              </div>
+              <div className="text-xs text-muted-foreground font-mono">System State</div>
             </div>
-            <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-warning">{warningCount}</div>
-              <div className="text-xs text-muted-foreground font-mono">Warning</div>
-            </div>
-            <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold text-destructive">{offlineCount}</div>
-              <div className="text-xs text-muted-foreground font-mono">Offline</div>
+            <div className="border border-border rounded-lg p-4 text-center">
+              <div className="text-2xl font-bold text-foreground">
+                {details?.job_type || "N/A"}
+              </div>
+              <div className="text-xs text-muted-foreground font-mono">Architecture</div>
             </div>
           </div>
 
-          {/* Nodes List */}
-          <div className="space-y-2">
-            {nodes.map((node) => {
-              const Icon = getNodeIcon(node.type);
-              return (
-                <div 
-                  key={node.id}
-                  className="flex items-center gap-4 p-3 bg-secondary/30 border border-border/50 rounded-lg"
-                >
-                  <div className={cn(
-                    "p-2 rounded-lg",
-                    node.status === "online" && "bg-success/20 text-success",
-                    node.status === "warning" && "bg-warning/20 text-warning",
-                    node.status === "offline" && "bg-destructive/20 text-destructive",
-                  )}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-medium">{node.name}</span>
-                      <span className={cn(
-                        "h-2 w-2 rounded-full",
-                        getStatusColor(node.status)
-                      )} />
-                    </div>
-                    <div className="text-xs text-muted-foreground font-mono uppercase">
-                      {node.type}
-                    </div>
-                  </div>
+          {status === "offline" && (
+            <div className="p-3 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive font-mono">
+              Alert: Analysis results not found. Run 'npm run hadoop' to generate data.
+            </div>
+          )}
 
-                  <div className="flex gap-4 text-xs font-mono">
-                    <div className="text-center">
-                      <div className={cn(
-                        node.cpu > 80 ? "text-destructive" : node.cpu > 60 ? "text-warning" : "text-success"
-                      )}>
-                        {node.cpu}%
-                      </div>
-                      <div className="text-muted-foreground">CPU</div>
-                    </div>
-                    <div className="text-center">
-                      <div className={cn(
-                        node.memory > 80 ? "text-destructive" : node.memory > 60 ? "text-warning" : "text-success"
-                      )}>
-                        {node.memory}%
-                      </div>
-                      <div className="text-muted-foreground">MEM</div>
-                    </div>
-                    <div className="text-center">
-                      <div className={cn(
-                        node.storage > 80 ? "text-destructive" : node.storage > 60 ? "text-warning" : "text-success"
-                      )}>
-                        {node.storage}%
-                      </div>
-                      <div className="text-muted-foreground">DISK</div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="text-xs text-muted-foreground font-mono text-center pt-2 border-t border-border/30">
-            Last updated: {lastRefresh.toLocaleTimeString()}
+          <div className="text-xs text-muted-foreground font-mono text-center pt-4 border-t border-border/30">
+            Last Health Check: {lastChecked.toLocaleTimeString()}
           </div>
         </div>
       </DialogContent>
     </Dialog>
   );
-}
+};
+
+export { ClusterStatus };

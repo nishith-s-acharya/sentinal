@@ -1,4 +1,5 @@
 import { Shield, Bell, Settings, Activity, LogIn, LogOut, Zap, User, BarChart3, ShieldCheck, Network } from "lucide-react";
+import { ModeToggle } from "@/components/mode-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -117,6 +118,7 @@ export function Header({ criticalAlerts, user, onSignOut, onSimulate, isSimulati
               )}
             </Button>
 
+            <ModeToggle />
             <Button
               variant="ghost"
               size="icon"
